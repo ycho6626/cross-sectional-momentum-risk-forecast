@@ -70,7 +70,7 @@ For each portfolio, principal component analysis compresses standardized and cli
 
 Filtered probabilities combine the current observation with state probabilities carried forward from earlier months. Emission-only probabilities use the current observation and the fitted stationary state probabilities, which are the long-run probabilities implied by the transition matrix. Both use the same fitted emissions. Their comparison isolates the contribution of the transition history. A forward recursion computes filtered probabilities without using later observations; smoothed probabilities, which use future observations, do not enter forecasts.
 
-## Identities that identify repeated information
+## Identities that expose repeated information
 
 These identities distinguish a new representation from a different expression of the same quantity. The [L1/L2 identity tests](tests/test_l2_identities.py) and [rank-weighted portfolio tests](tests/test_copula_identities.py) enforce their stated domains. Throughout this section, $N$ is the number of stocks and $T$ is the number of daily observations. Variances and covariances use population divisors $N$ or $T$, according to the dimension being averaged.
 

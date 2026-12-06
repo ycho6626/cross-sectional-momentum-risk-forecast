@@ -6,7 +6,7 @@ Can the distribution of 1,000 US stocks help predict the risk of momentum portfo
 
 ## Representing distributions and persistence
 
-I measured asymmetry, tail spread, correlations and changes in stock rankings. I also represented each stock as a point with four rank coordinates: momentum, monthly return, market sensitivity and volatility, or return variability. Sliced Wasserstein distances compare these clouds by projecting them onto many lines and comparing the ordered projections. Distances to centers fitted on earlier months become forecast inputs.
+I measured asymmetry, tail spread, correlations and changes in stock rankings. I also represented each stock as a point with four rank coordinates: momentum, monthly return, market sensitivity and volatility (return variability). Sliced Wasserstein distances compare these clouds by projecting them onto many lines and comparing the ordered projections. Distances to centers fitted on earlier months become forecast inputs.
 
 Gaussian hidden Markov models describe monthly observations with normal distributions associated with unobserved states. Filtered probabilities use current and past observations; emission-only probabilities use the current observation. Their comparison isolates the contribution of persistence.
 
