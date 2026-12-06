@@ -9,9 +9,9 @@ The research used pinned provider snapshots for security histories, factor retur
 | [Jensen, Kelly and Pedersen Global Factor Data](https://jkpfactors.com/data) | US capped-value-weighted raw and residual momentum portfolios, used for reconciliation and long-history comparisons. |
 | [FRED, Federal Reserve Bank of St. Louis](https://fred.stlouisfed.org/) | VIXCLS, BAA10Y and T10Y3M for the macroeconomic robustness block; USREC for descriptive recession shading only. |
 
-The provider snapshots were aligned by observation date. Publication lags and subsequent data revisions were not reconstructed. Some early capitalizations use later share counts as a disclosed approximation; terminal returns are partly imputed. These features make the study a final-vintage historical comparison. [Research design](research_design.md) states the resulting limits.
+The provider snapshots were aligned by observation date. The [results guide](results_guide.md#limitations) collects the implications of input vintages, publication timing and historical approximations.
 
-The following references supply the portfolio definitions, predictors, comparison strategies and interpretation used here. Their published results are not performance claims for this study.
+The following references supply the portfolio definitions, predictors, comparison strategies and interpretation used here.
 
 - Jegadeesh, N., and S. Titman (1993). [Returns to Buying Winners and Selling Losers: Implications for Stock Market Efficiency](https://doi.org/10.1111/j.1540-6261.1993.tb04702.x). *Journal of Finance*, 48(1), 65–91. Cross-sectional momentum.
 - Blitz, D., J. Huij, and M. Martens (2011). [Residual momentum](https://repub.eur.nl/pub/22252/ResidualMomentum-2011.pdf). *Journal of Empirical Finance*, 18(3), 506–521. Residual-return ranking.
@@ -27,4 +27,4 @@ The following references supply the portfolio definitions, predictors, compariso
 - Jensen, T. I., B. Kelly, and L. H. Pedersen (2023). [Is There a Replication Crisis in Finance?](https://onlinelibrary.wiley.com/doi/abs/10.1111/jofi.13249). *Journal of Finance*, 78(5), 2465–2518. Factor-data definitions and replication context.
 - Bailey, D. H., and M. López de Prado (2014). [The Deflated Sharpe Ratio: Correcting for Selection Bias, Backtest Overfitting and Non-Normality](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2460551). *Journal of Portfolio Management*, 40(5), 94–107. Descriptive multiple-strategy performance adjustment.
 
-Mathematical identities and their domains are stated in [Methodology](../METHODOLOGY.md) and tested directly. The transport construction and filtered-state controls are specified there; geometric or statistical labels do not identify economic causes.
+Mathematical identities and their domains are stated in [Methodology](../METHODOLOGY.md) and tested directly. The transport construction and filtered-state comparison are specified there.
