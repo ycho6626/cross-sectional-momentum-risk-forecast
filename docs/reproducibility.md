@@ -1,10 +1,46 @@
 # Reproducibility and scope
 
-This repository contains the complete research pipeline, from pinned raw downloads to every published table and figure, and verifiable aggregate evidence from the completed study. It separates three claims: what the tests check without data, what the pipeline rebuilds with licensed inputs, and which published records are fixed historical inputs.
+The public pipeline builds stock universes, distribution features, forecasts and trading accounts from licensed inputs. This page gives its main path, run commands and recorded reproduction result. Four historical tables and the original study receipt are retained as fixed inputs, as described below.
+
+## The main path
+
+The entry point is [cli.py](../src/momenta/cli.py); [pipeline.py](../src/momenta/pipeline.py) gives the stage order. Read the implementation in five steps:
+
+1. **Construct stock histories and portfolios:** `data` → `portfolios`. Permanent identifiers, monthly eligibility, raw/residual signals and a position ledger connect observations to returns.
+2. **Build distribution representations:** `features`. Shape and dependence features, rank-cloud embeddings and HMM inputs share the same dated stock universe.
+3. **Fit chronological comparisons:** `design`. The baseline, L2 and L3 studies fit models, run placebo tests and evaluate additions on the design period.
+4. **Apply the frozen choices:** `freeze-check` → `holdout`. Annual fits serve the reserved sample, including filtered and emission-only HMM comparisons and trading accounts.
+5. **Produce evidence:** `report`, with optional `robustness`. Tables and figures summarize forecast loss, inference and ledger costs; `reproduce` rebuilds the sequence in an isolated directory.
+
+<details>
+<summary>Module families and a proposal for later organization</summary>
+
+These are reading groups in the existing layout. A later refactor could organize files under these same responsibilities while preserving the distinctions between numerical functions, study runners and reporting.
+
+- **Construction:** `data`, `reference_data` and `manifest` download and identify snapshots; `curate`, `events`, `universe`, `cap_repair` and `checks` construct eligible histories; `signals`, `portfolios`, `accounting` and `portfolio_report` build and compare the return series.
+- **Representations:** `features`, `l2`, `copula`, `regimes`, `bdp`, `bdp_horizon`, `targets`, `l3_inputs` and `l3_transforms` compute predictors, targets and training-fitted transformations.
+- **Forecast studies:** `walkforward`, `baseline_study`, `l2_study`, `l3_study`, `l3_diagnostics`, `size_check` and `experiments` fit and test the comparisons. `settings`, `freeze`, `holdout` and `frozen_holdout` supply configuration, receipt comparison and guarded holdout execution.
+- **Trading and evaluation:** `strategies`, `strategy_study`, `l3_strategies`, `study_statistics`, `baseline_report`, `l2_report` and `l3_report` turn forecasts into accounts and comparison tables.
+- **Execution and publication:** `cli`, `pipeline`, `reproduce`, `robustness`, `robustness_worker`, `robustness_daily`, `robustness_costs`, `final_report` and `evidence` coordinate runs, sensitivity checks and released evidence.
+
+No complete modules are identical. The `_json` helper is an exact executable duplicate in `baseline_report`, `l2_report` and `l2_study`; it is a candidate for later extraction. Shared helper code does not make those studies interchangeable. Any such refactor needs separate numerical and reproduction checks because source identities also enter the recorded artifacts. The present documentation revision retains every module and test.
+
+</details>
 
 ## What a public checkout can check without data
 
-`uv sync --locked` installs the Python 3.12 environment. `uv run pytest` executes hand-calculated accounting and regression fixtures, property tests for the mathematical identities, fit-timing and exclusion checks, and synthetic transport and state-recovery tests. It also tests every pipeline stage on small synthetic DuckDB, Parquet and Git fixtures: curation, universes, market-cap repairs, data gates, books, features, the baseline, L2 and L3 studies, strategy accounts, evaluation tables, the freeze check, the holdout runner, the final report, reproduction and robustness. All inputs to those tests are generated in the tests. The real-data tests read the configured data root and skip when it holds no data, so no credentials or market-data subscription are needed.
+Clone the repository and install its Python 3.12 environment:
+
+```sh
+git clone https://github.com/ycho6626/cross-sectional-momentum-risk-forecast.git
+cd cross-sectional-momentum-risk-forecast
+uv sync --locked
+uv run momenta verify
+uv run pytest
+uv run ruff check
+```
+
+The test suite executes hand-calculated accounting and regression fixtures, property tests for the mathematical identities, fit-timing and exclusion checks, and synthetic transport and state-recovery tests. It also tests every pipeline stage on small synthetic DuckDB, Parquet and Git fixtures: curation, universes, market-cap repairs, data gates, books, features, the baseline, L2 and L3 studies, strategy accounts, evaluation tables, the freeze check, the holdout runner, the final report, reproduction and robustness. All inputs to those tests are generated in the tests. The real-data tests read the configured data root and skip when it holds no data, so no credentials or market-data subscription are needed.
 
 In a checkout without data, 446 tests pass and the seven real-data tests skip; with the pinned snapshots, those seven pass as well. Lint and the evidence verifier pass. The pinned HMM dependency emits NumPy deprecation warnings whenever it fits a model; they are not failures.
 
@@ -18,9 +54,10 @@ The study runners, evaluation reports, final report, reproduction and robustness
 
 ## Rebuilding the results
 
-With a Sharadar subscription that includes full history and a free FRED API key, the commands below run the pipeline in its fixed order: data, momentum books, features, design-period fits, freeze check, holdout, strategy accounts and report. Each stage checks the outputs of the stages before it and writes under `data_root`.
+A historical rebuild requires a Sharadar subscription with full history and a free FRED API key. Add the keys to the ignored `.env` file. Each stage checks its preceding outputs and writes under `data_root`, which defaults to `data/`. Intermediate tables go in the ignored `results/tables/` directory.
 
 ```sh
+cp .env.example .env            # add SHARADAR_API_KEY and FRED_API_KEY
 uv run momenta data pull        # pinned snapshots with SHA-256 records
 uv run momenta data curate
 uv run momenta data check
@@ -30,7 +67,7 @@ uv run momenta design           # baseline, L2 and L3 design-period studies
 uv run momenta freeze-check
 uv run momenta holdout          # frozen models and strategy accounts on the holdout
 uv run momenta report           # rewrites results/ and figures/
-uv run momenta robustness       # optional pre-specified sensitivities
+uv run momenta robustness       # optional pre-specified sensitivities; rerun report afterward
 ```
 
 `momenta report` regenerates the released tables and figures under the release rules: strategy IDs and one reconciliation column of review notes are dropped, CSV cells are copied exactly with LF line endings, and image metadata is stripped. After a rebuild on the original vintage, `git diff results figures` shows any difference.
@@ -60,7 +97,7 @@ Rebuilt from the original pinned downloads (data manifest `776526b0…`), the pu
 
 The two exceptions, the design and holdout `fits.parquet`, differ only in fit-identity hashes inside each row's parameters: the BDP filter's in every row and the HMM's in the rows of the four HMM feature sets. Every other value is identical; with the original identities substituted, both files are byte-identical to the originals and the holdout artifacts give the original combined digest `a69991a6…`. The identities hash `bdp.py`, `baseline_study.py` and `regimes.py` and record the hmmlearn and NumPy versions, so [reproduction_hashes.json](reproduction_hashes.json) holds the public digests of both files, and any change to those files or versions changes them.
 
-The original full suite passed **490 tests**, and the original reproduction took about an hour on the same two-core Intel laptop with 8 GB RAM, excluding downloads and the robustness grid. The sanitized [study receipt](../results/study_receipt.json) preserves its timing, counts, vintages and aggregate hashes.
+The original full suite passed **490 tests**, and the original reproduction took 60 minutes 36 seconds (3,636.307 seconds) on the same two-core Intel laptop with 8 GB RAM, excluding downloads and the robustness grid. The sanitized [study receipt](../results/study_receipt.json) preserves its timing, counts, vintages and aggregate hashes.
 
 ## Evidence included and excluded
 
@@ -68,4 +105,4 @@ The release includes aggregate model losses, hypothesis tests, strategy metrics,
 
 Security-level prices, volume, actions, fundamentals, identifiers, holdings, feature panels, dated model predictions and downloaded reference series are not distributed. The pipeline creates them locally from the user's own licensed downloads.
 
-The headline preserves the frozen design. Superseded design-period results are labeled explicitly. Post-unblinding sensitivities do not change the primary conclusion, selected models or hypotheses.
+The [test design](research_design.md) explains frozen comparisons and superseded results. The [results guide](results_guide.md#limitations) collects their statistical, historical and trading limitations.
