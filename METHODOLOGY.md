@@ -37,7 +37,7 @@ Here $\operatorname{Var}_t$ is variance conditional on information at $t$, and t
 
 ## From shape to rank clouds
 
-The feature groups add increasingly detailed descriptions. A feature is a numerical input to the forecast; the names below also identify rows in the released tables.
+The feature groups add increasingly detailed descriptions. A feature is a numerical input to the forecast; the names below also identify rows in the released tables. Quantiles are cutoffs at specified fractions of the ordered observations.
 
 | Group | What it measures and why it enters |
 |---|---|

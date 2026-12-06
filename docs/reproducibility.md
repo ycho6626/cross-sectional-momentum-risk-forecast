@@ -97,7 +97,7 @@ Rebuilt from the original pinned downloads (data manifest `776526b0…`), the pu
 
 The two exceptions, the design and holdout `fits.parquet`, differ only in fit-identity hashes inside each row's parameters: the BDP filter's in every row and the HMM's in the rows of the four HMM feature sets. Every other value is identical; with the original identities substituted, both files are byte-identical to the originals and the holdout artifacts give the original combined digest `a69991a6…`. The identities hash `bdp.py`, `baseline_study.py` and `regimes.py` and record the hmmlearn and NumPy versions, so [reproduction_hashes.json](reproduction_hashes.json) holds the public digests of both files, and any change to those files or versions changes them.
 
-The original full suite passed **490 tests**, and the original reproduction took 60 minutes 36 seconds (3,636.307 seconds) on the same two-core Intel laptop with 8 GB RAM, excluding downloads and the robustness grid. The sanitized [study receipt](../results/study_receipt.json) preserves its timing, counts, vintages and aggregate hashes.
+The original full suite passed **490 tests**, and the original reproduction matched all 87 artifacts in 60 minutes 36 seconds (3,636.307 seconds) on the same two-core Intel laptop with 8 GB RAM, excluding downloads and the robustness grid. The sanitized [study receipt](../results/study_receipt.json) preserves its timing, counts, vintages and aggregate hashes.
 
 ## Evidence included and excluded
 

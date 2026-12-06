@@ -56,7 +56,7 @@ Forecast-based exposure rules did not establish better net performance than hist
 | L1 + L2 + copula + transport | 0.1636 | −0.1210 |
 | Frozen best feature model + filtered states | 0.1812 | −0.1450 |
 
-The [strategy table](../results/strategy_results.csv) retains gross and net metrics, drawdowns, worst months and turnover; [paired Sharpe intervals](../results/sharpe_differences.csv) describe uncertainty relative to BSC. Turnover measures annual traded notional relative to net asset value. DM-transfer and BDP-transfer calibrate their baseline parameters on long French momentum history and apply them to these stock portfolios.
+The [strategy table](../results/strategy_results.csv) retains gross and net metrics, drawdowns, worst months and turnover; [paired Sharpe intervals](../results/sharpe_differences.csv) describe uncertainty relative to BSC. Turnover measures annual traded notional relative to net asset value. DM-transfer (Daniel–Moskowitz) and BDP-transfer (Bianchi–De Polis–Petrella) calibrate their baseline parameters on long French momentum history and apply them to these stock portfolios.
 
 Break-even cost means equality of annual arithmetic net means with BSC, not equality of Sharpe ratios; a missing crossing is not zero cost. Deflated Sharpe ratios account for the recorded population of trading specifications and remain descriptive. Their population contains 56 distinct specifications from completed design-period strategy attempts. Rows in [research_attempts.csv](../results/research_attempts.csv) also include cost and sample variants of a rule.
 
