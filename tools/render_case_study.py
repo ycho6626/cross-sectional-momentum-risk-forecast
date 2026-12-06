@@ -59,25 +59,27 @@ def render(root: Path, preview: Path) -> None:
             text = block.split("  \n")[0]
             story.append(Spacer(1, 5))
             story.append(Paragraph(markup(text), styles["foot"]))
-            story.append(Paragraph("Exact statistics and validation receipts are linked in the "
-                                   "repository. No licensed observations are distributed.",
-                                   styles["foot"]))
+            story.append(Paragraph(
+                "Methods, exact results and reproduction instructions are linked in the "
+                "repository. No licensed observations are distributed.",
+                styles["foot"],
+            ))
         else:
             story.append(Paragraph(markup(block.replace("\n", " ")), styles["body"]))
 
     def frame(canvas, document):
-        canvas.setTitle("Momenta | Quantitative Research Case Study")
+        canvas.setTitle("Cross-Sectional Structure of Momentum Risk | Research Case Study")
         canvas.setAuthor("ycho6626")
         canvas.setSubject(
             "Momentum risk: mathematical motivation, research design and negative findings",
         )
-        canvas.setCreator("Momenta Research")
+        canvas.setCreator("Cross-Sectional Structure of Momentum Risk")
         canvas.setStrokeColor(teal)
         canvas.setLineWidth(2)
         canvas.line(45, A4[1] - 31, A4[0] - 45, A4[1] - 31)
         canvas.setFont("Helvetica", 7.5)
         canvas.setFillColor(navy)
-        canvas.drawString(45, 23, "RESEARCH PORTFOLIO   /   MOMENTA")
+        canvas.drawString(45, 23, "RESEARCH PORTFOLIO   /   MOMENTUM RISK")
         canvas.drawRightString(A4[0] - 45, 23, str(document.page))
 
     document = SimpleDocTemplate(str(target), pagesize=A4, rightMargin=45, leftMargin=45,

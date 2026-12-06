@@ -1,31 +1,29 @@
-# Momenta Research: forecasting momentum risk
+# Cross-Sectional Structure of Momentum Risk
 
-**Personal research project by [ycho6626](https://github.com/ycho6626) | Mathematics · Statistical validation · Research engineering**
+**Independent research project, 2026 | [ycho6626](https://github.com/ycho6626)**
 
-**Question and contribution.** Can cross-sectional structure improve momentum-risk forecasts beyond established predictors? My contribution is an end-to-end investigation: mathematical redundancy checks, leakage-controlled forecasting and portfolio accounting, and a placebo diagnosis that changed the initial comparison design before holdout evaluation.
+Can the distribution of 1,000 US stocks help predict the risk of momentum portfolios that buy recent winners and sell recent losers? I built a pipeline that describes each month's stocks through shape, dependence and rank dynamics, then tests whether those descriptions improve forecasts of the next 21 trading days' portfolio risk.
 
-**Primary conclusion.** Adding the proposed features lowered holdout forecast loss by 4.62% for raw momentum and 4.09% for residual momentum, but did not pass the pre-specified rule: Holm p = 0.050728, with both bootstrap intervals including zero. Improved net trading performance was not established.
+## Representing distributions and persistence
 
-## Research judgment: a failed comparison design
+I measured asymmetry, tail spread, correlations and changes in stock rankings. I also represented each stock as a point with four rank coordinates: momentum, monthly return, market sensitivity and volatility, or return variability. Sliced Wasserstein distances compare these clouds by projecting them onto many lines and comparing the ordered projections. Distances to centers fitted on earlier months become forecast inputs.
 
-Under a shared regularization penalty, adding four or ten noise predictors lowered MSE in 78% or 82% of 200 RAW replications per block size. Added noise changed shrinkage of the baseline, making model expansion appear informative. Before unblinding, the design was amended to sequential block penalties, exact exclusion and training-standardized clipping. Across 800 amended placebo replications, all four series/block-size mean incremental R² values were negative. Superseded results remain available.
+Gaussian hidden Markov models describe monthly observations with normal distributions associated with unobserved states. Filtered probabilities use current and past observations; emission-only probabilities use the current observation. Their comparison isolates the contribution of persistence.
 
-## Mathematics and implementation
+Mathematical identities separate new representations from repeated information. Sign entropy measures uncertainty in return signs but is determined by their positive–negative balance, and a standardized rank transport gap reduces to a function of rank correlation. Property tests check these identities within their stated domains.
 
-A factor–residual variance decomposition motivates separating common exposure from residual dependence. Identities rule out redundant information: sign entropy is determined by breadth; average correlation follows from standardized cross-sectional means; and a rank transport gap reduces to twice one minus Spearman correlation under stated assumptions. Property tests enforce their domains.
+## Testing the representations
 
-The Python/DuckDB/Polars pipeline constructs monthly 1,000-stock US equity universes and raw/residual long–short books with permanent identifiers, terminal returns and a next-close position ledger. Annual walk-forward fits use completed targets and purged inner validation, refitting learned transformations within training. Secondary models use sliced-Wasserstein embeddings, k-means, PCA and forward-filtered Gaussian HMMs.
+The first comparison rewarded added noise: placebo predictors changed the shrinkage of existing coefficients and improved the baseline without adding information. I redesigned it before opening the holdout, using separate penalties for ordered feature blocks and allowing a block to be excluded. The original results remain available as superseded evidence.
 
-## Three stages, distinct conclusions
+Annually refitted models use completed training targets and fit every learned transformation within training. A ledger tracks long and short positions, delayed trades, proceeds when stocks stop trading and costs. The complete Python pipeline connects licensed downloads to portfolio construction, features, forecasts, strategy accounts and published results. Synthetic tests and an example run without market-data access.
 
-The locked historical holdout contains 127 month-end origins, December 2015–June 2026. In the registered secondary comparison, established predictors (L1) reduce holdout MSE relative to own-volatility HAR by 18.51% for RAW and 17.63% for RES, with both improvement intervals above zero and Holm p below 0.0001. In design, RAW MSE rose 12.19%; RES's 1.78% improvement had an interval including zero.
+## Findings
 
-The proposed additions (L2) are tested against L1, producing the unsupported primary result above. In post-unblinding descriptive checks, their gains concentrate in 2020 for RAW, especially October, and 2026 for RES; excluding those respective years leaves L2 slightly worse. These checks do not replace the full-sample test.
+Across 127 holdout month-end origins from December 2015 through June 2026, the shape, dependence and rank-dynamics features lowered error by **4.62% for raw momentum and 4.09% for residual momentum**. Residual momentum ranks returns after removing common factors. The gains missed the preset rule (**Holm-adjusted p = 0.051**, accounting for the two tests), and both improvement intervals included zero.
 
-At 10 bp per traded notional, L1 + L2's net Lo Sharpe is 0.1240 versus 0.3013 for historical-volatility scaling in RAW, and −0.1524 versus −0.0384 in RES. Better forecast point estimates do not establish profitable alpha.
+Transport failed its main comparison beyond pairwise rank correlations. A secondary comparison that also included their squares and products slightly favored it. Filtered states did not establish incremental value. Improved trading performance after costs was not established.
 
-## Reproducibility and limits
-
-The full study passed 490 tests and reproduced 87 artifacts exactly in 60 minutes 36 seconds, excluding downloads and robustness. Public methods, tests, a synthetic demonstration and aggregate evidence require no licensed observations. The study was internally frozen, not publicly preregistered; final-vintage inputs, full-sample data-quality review, capitalization backfills and few crashes limit interpretation.
+The study used an internally frozen historical holdout after a full-sample review of stock histories. Final-vintage inputs and few independent crash episodes limit generalization. Exact comparisons, the geometric separation diagnostic, reproduction results and the remaining limitations are linked below.
 
 **Repository:** [github.com/ycho6626/cross-sectional-momentum-risk-forecast](https://github.com/ycho6626/cross-sectional-momentum-risk-forecast)
