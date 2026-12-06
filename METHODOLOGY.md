@@ -2,7 +2,7 @@
 
 Each month supplies a distribution of stocks as well as a history of portfolio returns. The study describes that distribution through its shape, dependence and changing ranks, then asks whether those descriptions help forecast momentum risk. A momentum portfolio buys recent winners and sells recent losers; its risk here is the variation in its returns over the next 21 trading days.
 
-The representations draw on statistical mechanics, distribution geometry and time-series models. Mathematical identities identify quantities that repeat the same information. [Research design](docs/research_design.md) explains how the remaining features were tested, and the [results guide](docs/results_guide.md) gives the findings and limits.
+The representations draw on statistical mechanics, distribution geometry and time-series models. Mathematical identities expose quantities that repeat the same information. [Research design](docs/research_design.md) explains how the remaining features were tested, and the [results guide](docs/results_guide.md) gives the findings and limits.
 
 ## Portfolios and the risk target
 
