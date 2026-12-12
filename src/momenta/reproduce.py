@@ -12,6 +12,10 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import os
+import shutil
+import subprocess
+import sys
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -143,13 +147,75 @@ def reproduction_passed(receipt: dict[str, Any], *, robustness: bool) -> bool:
 def run_reproduction(
     source: Path, output: Path, *, robustness: bool = False,
 ) -> dict[str, Any]:
-    """Rebuild into output/data from the pinned downloads in source/raw; never download.
+    """Run a tracked checkout snapshot in a separate process inside output.
 
-    The command runs from ``output`` with the published settings, whose relative
-    data_root then names ``output/data``. After a failure, the remaining stages
-    can be resumed from that directory with the ordinary commands.
+    Source bytes and Git history are copied, without local data, credentials or
+    caches. Existing writers then target the copy, including on a failed run.
     """
-    import os
+    settings = load_settings()
+    data_root = Path(settings["data"]["data_root"])
+    if data_root.is_absolute():
+        raise ValueError("Reproduction needs the default relative data_root")
+    output = output.resolve()
+    if output.exists() and any(output.iterdir()):
+        raise ValueError("Reproduction requires a new or empty output directory")
+    if output.is_relative_to(REPO.resolve()):
+        raise ValueError("Reproduction output must be outside the source checkout")
+    if not (output / data_root).resolve().is_relative_to(output):
+        raise ValueError("Reproduction data_root must stay inside the output directory")
+    output.mkdir(parents=True, exist_ok=True)
+    checkout = output / "checkout"
+    _copy_checkout(checkout)
+    temporary = output / "tmp"
+    temporary.mkdir()
+    environment = {
+        **os.environ,
+        "PYTHONPATH": str(checkout / "src"),
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "TMPDIR": str(temporary),
+        "MPLCONFIGDIR": str(temporary / "matplotlib"),
+    }
+    # Importing from the copy keeps module-level REPO paths out of the caller's checkout.
+    worker = (
+        "from pathlib import Path; import sys; "
+        "from momenta.reproduce import _run_stages; "
+        "_run_stages(Path(sys.argv[1]), Path(sys.argv[2]), robustness=sys.argv[3] == '1')"
+    )
+    completed = subprocess.run(
+        [sys.executable, "-c", worker, str(source.resolve()), str(output), str(int(robustness))],
+        cwd=output, env=environment, check=False,
+    )
+    if completed.returncode:
+        raise RuntimeError(
+            f"Reproduction stopped in the disposable checkout (exit {completed.returncode}); "
+            f"partial outputs remain in {output}"
+        )
+    return json.loads((output / "reproduction.json").read_text())
+
+
+def _copy_checkout(destination: Path) -> None:
+    """Copy tracked working files over an independent Git history for provenance."""
+    head = subprocess.check_output(["git", "-C", str(REPO), "rev-parse", "HEAD"], text=True)
+    tracked = subprocess.check_output(["git", "-C", str(REPO), "ls-files", "-z"])
+    subprocess.run(
+        ["git", "clone", "--quiet", "--no-hardlinks", "--no-checkout", "--", str(REPO),
+         str(destination)], check=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(destination), "reset", "--quiet", "--mixed", head.strip()], check=True,
+    )
+    for name in tracked.decode().split("\0"):
+        if not name:
+            continue
+        source = REPO / name
+        if source.is_file():
+            target = destination / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
+
+
+def _run_stages(source: Path, output: Path, *, robustness: bool = False) -> dict[str, Any]:
+    """Rebuild from raw downloads, publishing and comparing only inside the copied checkout."""
     from datetime import date
 
     from momenta.checks import check
@@ -163,11 +229,6 @@ def run_reproduction(
     started = time.perf_counter()
     reference = json.loads(REFERENCE_PATH.read_text())
     settings = load_settings()
-    if Path(settings["data"]["data_root"]).is_absolute():
-        raise ValueError("Reproduction needs the default relative data_root")
-    output = output.resolve()
-    if output.exists() and any(output.iterdir()):
-        raise ValueError("Reproduction requires a new or empty output directory")
     root = output / settings["data"]["data_root"]
     stage_raw_downloads(source.resolve(), root)
     if sha256_file(root / "raw/manifest.json") != reference["data_manifest_sha256"]:
@@ -175,7 +236,7 @@ def run_reproduction(
     os.chdir(output)
     design_last = date.fromisoformat(settings["walkforward"]["design_last_origin"])
     timings: dict[str, float] = {}
-    receipt: dict[str, Any] = {"output": str(output), "source": str(source),
+    receipt: dict[str, Any] = {"output": str(output), "source": str(source), "checkout": str(REPO),
                                "data_manifest_sha256": reference["data_manifest_sha256"]}
 
     def timed(name: str, function: Callable[[], Any]) -> Any:

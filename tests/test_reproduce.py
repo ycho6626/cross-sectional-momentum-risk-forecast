@@ -2,6 +2,9 @@
 
 import hashlib
 import json
+import shutil
+import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -195,3 +198,139 @@ def test_reproduction_refuses_a_used_output_or_absolute_root_before_any_stage(
     monkeypatch.setattr(reproduce, "load_settings", lambda: loaded)
     with pytest.raises(ValueError, match="default relative data_root"):
         reproduce.run_reproduction(tmp_path / "source", tmp_path / "fresh")
+
+
+@pytest.mark.parametrize("outcome", ["match", "mismatch", "interrupted"])
+def test_isolated_process_preserves_checkout_on_success_mismatch_and_interruption(
+    tmp_path, monkeypatch, outcome,
+):
+    """Use the real runner, raw staging and publisher with tiny stand-ins for model fits."""
+    original = tmp_path / "source-checkout"
+    shutil.copytree(reproduce.REPO / "src", original / "src")
+    shutil.copytree(reproduce.REPO / "config", original / "config")
+    shutil.copy2(reproduce.REPO / ".gitignore", original / ".gitignore")
+    (original / "docs").mkdir()
+    (original / "results").mkdir()
+    released = b"mse\n0.25\n"
+    table = original / "results/fixture.csv"
+    table.write_bytes(released)
+    manifest = {"artifacts": [{"path": "results/fixture.csv",
+                                "sha256": hashlib.sha256(released).hexdigest()}]}
+    (original / "results/manifest.json").write_text(json.dumps(manifest))
+    source, _ = _raw(tmp_path)
+    digest = hashlib.sha256(b"fixture").hexdigest()
+    holdout_hashes = {"holdout.txt": digest}
+    reference = {
+        "data_manifest_sha256": sha256_file(source / "raw/manifest.json"),
+        "portfolio_artifacts": {"portfolio.txt": digest},
+        "design_artifacts": {"design.txt": digest},
+        "holdout_artifacts": holdout_hashes,
+        "holdout_artifact_map_sha256": reproduce.artifact_map_digest(holdout_hashes),
+    }
+    (original / "docs/reproduction_hashes.json").write_text(json.dumps(reference))
+    # The child imports this fixture instead of fitting models; publication remains real.
+    support = '''
+from pathlib import Path
+from momenta import checks, curate, data, final_report, frozen_holdout, pipeline, portfolios
+from momenta.manifest import sha256_file
+from momenta.settings import REPO
+
+def root(settings):
+    return Path(settings["data"]["data_root"])
+
+def write(path, content=b"fixture"):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(content)
+
+def check(settings):
+    write(REPO / "results/tables/check.csv")
+    return True
+
+def books(settings):
+    write(root(settings) / "portfolio.txt")
+    return True
+
+def design(settings):
+    write(root(settings) / "design.txt")
+    write(REPO / "docs/TRIALS.csv")
+    if OUTCOME == "interrupted":
+        raise ValueError("deliberate fixture interruption")
+
+def holdout(settings):
+    stage = root(settings).resolve() / "holdout"
+    path = stage / "holdout.txt"
+    write(path)
+    return {"execution": {"stage": str(stage),
+                          "artifact_hashes": {"holdout.txt": sha256_file(path)}}}
+
+def report(settings):
+    value = b"mse\\n0.25\\n" if OUTCOME == "match" else b"mse\\n0.9\\n"
+    write(REPO / "results/tables/fixture.csv", value)
+    return {"published": final_report.publish_results()}
+
+data.stage_years = lambda *args: None
+curate.curate = lambda settings: None
+checks.check = check
+portfolios.build = books
+pipeline.build_features = lambda *args: None
+pipeline.run_design = design
+frozen_holdout.run_holdout = holdout
+final_report.PUBLISHED_TABLES = {"fixture": "fixture"}
+final_report.PUBLISHED_FIGURES = {}
+final_report.FIXED_RECORDS = ()
+final_report.build_final_report = report
+'''
+    (original / "src/momenta/fixture_stages.py").write_text(
+        f"OUTCOME = {outcome!r}\n" + support
+    )
+    runner = original / "src/momenta/reproduce.py"
+    runner.write_text(runner.read_text() + "\nimport momenta.fixture_stages\n")
+    subprocess.run(["git", "init", "--quiet", str(original)], check=True)
+    subprocess.run(["git", "-C", str(original), "add", "."], check=True)
+    subprocess.run(["git", "-C", str(original), "-c", "user.name=Fixture",
+                    "-c", "user.email=fixture@example.invalid", "commit", "--quiet", "-m",
+                    "Record isolated reproduction fixture"], check=True)
+    # A tracked working-tree edit must also reach the copy; ignored credentials must not.
+    marker = original / "src/momenta/__init__.py"
+    marker.write_text(marker.read_text() + "\n# Working-tree snapshot fixture.\n")
+    (original / ".env").write_text("FIXTURE_ONLY=not-a-credential\n")
+    before = {p.relative_to(original): p.read_bytes() for p in original.rglob("*")
+              if p.is_file() and ".git" not in p.relative_to(original).parts}
+    raw_before = {p.relative_to(source): p.read_bytes() for p in source.rglob("*") if p.is_file()}
+    monkeypatch.setattr(reproduce, "REPO", original)
+    output = tmp_path / "rebuild"
+    cwd = Path.cwd()
+    if outcome == "interrupted":
+        with pytest.raises(RuntimeError, match="disposable checkout"):
+            reproduce.run_reproduction(source, output)
+        assert not (output / "reproduction.json").exists()
+    else:
+        receipt = reproduce.run_reproduction(source, output)
+        assert receipt["passed"] is (outcome == "match")
+        assert receipt["published_matches"] == int(outcome == "match")
+        expected = released if outcome == "match" else b"mse\n0.9\n"
+        assert (output / "checkout/results/fixture.csv").read_bytes() == expected
+    assert Path.cwd() == cwd
+    assert (output / "checkout/src/momenta/__init__.py").read_bytes() == marker.read_bytes()
+    assert not (output / "checkout/.env").exists()
+    assert (output / "checkout/results/tables/check.csv").exists()
+    assert (output / "checkout/docs/TRIALS.csv").exists()
+    after = {p.relative_to(original): p.read_bytes() for p in original.rglob("*")
+             if p.is_file() and ".git" not in p.relative_to(original).parts}
+    assert after == before
+    assert {p.relative_to(source): p.read_bytes() for p in source.rglob("*") if p.is_file()} == (
+        raw_before
+    )
+
+
+def test_reproduction_refuses_outputs_inside_checkout_or_data_paths_that_escape(
+    tmp_path, monkeypatch,
+):
+    monkeypatch.setattr(reproduce, "REPO", tmp_path / "checkout")
+    with pytest.raises(ValueError, match="outside the source checkout"):
+        reproduce.run_reproduction(tmp_path / "source", tmp_path / "checkout/output")
+    settings = reproduce.load_settings()
+    settings["data"]["data_root"] = "../escape"
+    monkeypatch.setattr(reproduce, "load_settings", lambda: settings)
+    with pytest.raises(ValueError, match="inside the output directory"):
+        reproduce.run_reproduction(tmp_path / "source", tmp_path / "output")
