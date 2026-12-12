@@ -42,7 +42,7 @@ The planted copula-shift test passes. Synthetic HMM recovery is 91.33% for filte
 
 [The cumulative-loss figure](../figures/forecast_loss.png) adds benchmark squared error minus candidate squared error through time. Upward movement favors the candidate. All plotted curves use L1 as their reference, which differs from the transport and state comparisons above.
 
-Descriptive checks of saved errors show RAW's total L2 loss reduction of 2.52 concentrated in 2020 (+3.44), particularly the October 2020 origin (+5.39). Excluding 2020 leaves −0.93. RES's total of 1.71 is concentrated in 2026 (+2.06); excluding 2026 leaves −0.35. These rounded values are sums of squared-loss differences. L2 is slightly worse than L1 outside those respective years. The checks are post-unblinding exploratory descriptions, not additional registered tests or replacements for the full-sample result.
+Descriptive checks of saved errors show RAW's total L2 loss reduction of 2.52 concentrated in 2020 (+3.44), particularly the October 2020 origin (+5.39). Excluding 2020 leaves −0.93. RES's total of 1.71 is concentrated in 2026 (+2.05); excluding 2026 leaves −0.35. These rounded values are sums of squared-loss differences. L2 is slightly worse than L1 outside those respective years. The checks are post-unblinding exploratory descriptions, not additional registered tests or replacements for the full-sample result.
 
 ## Trading outcomes
 
@@ -84,7 +84,11 @@ This is an internally frozen historical holdout following full-sample data-quali
 
 Residual momentum depends on the chosen factor model. Shared cross-sectional features come from RAW rankings, which limits interpretation of each strategy's intrinsic sensitivity. A rank-cloud centroid is a mean in the embedding space and need not correspond to a valid joint-distribution barycenter. Statistical states have no assigned economic names. The earliest full and inner HMM fits contain only 47 and 21 monthly observations. Many stocks enrich one monthly snapshot without adding observations to the time series of market states.
 
+The retained stationary solver loses relative accuracy when one state is nearly absorbing, so that the other state's long-run probability is tiny. Against priors from a numerically stable calculation, emission-only probabilities on training months differ by more than 10⁻⁶ in 37 of the 88 design fits, including inner and full fits for both state counts. This distorts the generated design-period H5b comparator; its table is not part of the released CSVs. The largest probability change at holdout origins is 3.3 × 10⁻¹⁵. Filtered probabilities do not use this stationary prior, and the released results remain unchanged. The historical solver is retained to preserve the study as run.
+
 There are few independent crash episodes, and the forecast gains are concentrated in particular years. Daily target windows overlap; the monthly placebo tests do not establish calibration of daily Clark–West p-values. The pre-specified sensitivities remain separate from the fixed headline. Trading returns exclude collateral interest, market impact and stock-borrow charges. Forecast improvements do not establish profitable alpha.
+
+The `size_supported` label means that the completed L1-plus-noise experiment passed its bias and rejection-rate rules for that series. The experiment tests persistent random predictors appended to L1; it does not calibrate the learned transport or HMM comparisons that carry the same label.
 
 ## Published tables and figures
 
