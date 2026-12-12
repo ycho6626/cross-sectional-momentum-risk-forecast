@@ -251,6 +251,28 @@ def test_feature_coverage_counts_origins_once_and_reports_balanced_panel_shares(
     assert keyed["RES", "scored_month_end_origins"]["book_coverage_mean"] == 0.9
 
 
+@pytest.mark.parametrize("initial_nav,final_nav", [(100.0, 90.0), (1.0, 0.9), (0.1, 0.09)])
+def test_strategy_drawdown_includes_initial_nav_at_every_account_scale(initial_nav, final_nav):
+    settings = {
+        "replication": {"months_per_year": 12},
+        "strategy": {"cvar_alpha": 0.05},
+        "portfolios": {"initial_nav": initial_nav},
+    }
+    account = {
+        "series": ["RAW"], "strategy": ["Static"],
+        "strategy_id": ["example"], "cost_bp": [0.0],
+    }
+    dates = [date(2008, 1, 31)]
+    monthly = pl.DataFrame({**account, "date": dates, "monthly_return": [-0.1]})
+    daily = pl.DataFrame({**account, "date": dates, "nav": [final_nav]})
+    rebalances = pl.DataFrame({**account, "turnover": [2.0]})
+    row = baseline_report.strategy_table(
+        monthly, daily, rebalances, settings, {"distinct_trading_ids": 0},
+    )[0]
+    # Each account loses one tenth of its starting wealth before any later peak.
+    assert row["max_drawdown"] == pytest.approx(-0.1)
+
+
 @pytest.mark.parametrize("thin_scope", [False, True])
 def test_evaluator_pins_inputs_and_refuses_changed_artifacts(
     settings,
@@ -282,6 +304,7 @@ def test_evaluator_pins_inputs_and_refuses_changed_artifacts(
         config_path=str(config),
         replication={"months_per_year": 12},
         strategy={"cvar_alpha": 0.05},
+        portfolios={"initial_nav": 1.0},
     )
     settings["evaluation"].update(
         size_check_reps=2, size_check_blocks=[4, 10], size_check_alpha=0.05

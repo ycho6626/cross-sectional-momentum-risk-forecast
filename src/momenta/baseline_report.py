@@ -359,7 +359,7 @@ def strategy_table(
             ordered[:whole].sum() + (mass - whole) * ordered[min(whole, len(values) - 1)]
         ) / mass
         downside = float(np.sqrt(np.mean(np.minimum(values, 0) ** 2)))
-        nav = np.r_[1.0, days["nav"].to_numpy()]
+        nav = np.r_[settings["portfolios"]["initial_nav"], days["nav"].to_numpy()]
         if not np.isfinite(nav).all() or np.any(nav <= 0):
             raise ValueError("Invalid daily strategy NAV")
         summary.update(
